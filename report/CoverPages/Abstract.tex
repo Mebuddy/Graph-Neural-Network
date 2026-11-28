@@ -1,0 +1,11 @@
+\addcontentsline{toc}{chapter}{Abstract}\vspace{-1cm}
+%Border
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[line width = 4pt] ($(current page.north west) + (0.75in,-0.75in)$) rectangle ($(current page.south east) + (-0.75in,0.75in)$);
+\end{tikzpicture}
+
+Cooperative target localization in next-generation 5G cellular-radar sensor networks provides critical spatial awareness for intelligent transportation systems, autonomous vehicles, and smart campus logistics. However, high-frequency mmWave (28\,GHz) and Sub-6\,GHz (3.5\,GHz) radio frequency sensing suffers severe degradation in real-world environments due to concrete building obstruction, multipath-induced positive Non-Line-of-Sight (NLoS) range biases, ITU-R atmospheric rain/gas attenuation, campus tree foliage absorption, gNodeB clock synchronization jitter, and false-alarm clutter blips. Classical multilateration techniques, including Simple Averaging and Inverse-Variance Weighted Least Squares (WLS), fail significantly because they rely on unbiased Gaussian error assumptions.
+
+In this project, we develop an end-to-end Graph Neural Network (GNN) framework for cooperative 5G target localization deployed across a realistic $500\,\text{m}\times500\,\text{m}$ digital twin of the RV College of Engineering (RVCE) campus. The architecture integrates an authentic ITU-R/3GPP physical-layer simulation engine, a pre-graph spatial consensus filter using Median Absolute Deviation ($2.5\times\text{MAD}$) for dense clutter suppression, a multi-layer edge-attentive GNN that dynamically downweights obstructed NLoS towers, and a temporal motion-aware kinematic tracking head.
+
+Verified against extensive Monte Carlo simulations, our proposed GNN achieves a 60-step campus trajectory Root Mean Square Error (RMSE) of \textbf{3.68\,m}, representing a \textbf{65.3\% improvement} over Simple Averaging (10.60\,m) and a \textbf{35.8\% improvement} over classical Inverse-Variance WLS (5.73\,m), closely approaching the analytical Cram\'er--Rao Lower Bound (CRLB) limit of 1.90\,m. Furthermore, we deploy an interactive, browser-based 5G Campus Digital Twin dashboard built with Streamlit and Plotly OpenStreetMap tile integration, supporting selectable carrier bands, weather regimes, physical impairments, and multi-mode trajectory inspection.

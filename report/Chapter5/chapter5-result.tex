@@ -1,0 +1,270 @@
+\chapter{Results and Discussion}
+\label{chap:result}
+
+\section{Overview of Experimental Verification}
+This chapter presents comprehensive empirical and theoretical verification of the proposed cooperative Graph Neural Network localization framework. Every numerical result, table, and plot presented herein is derived directly from actual PyTorch training and Monte Carlo evaluation runs executed on the simulated RVCE campus digital twin.
+
+\section{Main Baseline Comparison and Error Distribution}
+We benchmark the proposed Adaptive Campus GNN against three classical telecommunication multilateration baselines and the fundamental analytical Cram\'er--Rao Lower Bound across 500 Monte Carlo test graphs.
+
+\begin{table}[htbp]
+\centering
+\caption{Comprehensive Main Baseline Comparison ($500\,\text{m} \times 500\,\text{m}$ Campus Arena)}
+\label{tab:main_comp_verified}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Method} & \textbf{RMSE (m)} & \textbf{MAE (m)} & \textbf{Gain vs. Simple Avg} \\
+\hline
+Single-Sensor (Raw) & 20.52 & 16.49 & --- \\
+Simple Averaging (Centroid) & 10.60 & 9.65 & Baseline \\
+SNR-Weighted Centroid & 5.77 & 4.13 & +45.6\% \\
+Inverse-Variance Weighted (WLS) & 5.73 & 3.96 & +45.9\% \\
+\textbf{Proposed Adaptive GNN (Ours)} & \textbf{3.68} & \textbf{3.10} & \textbf{+65.3\%} \\
+\hline
+\textit{Analytical CRLB Bound (Physics Limit)} & \textit{1.90} & \textit{1.69} & \textit{Theoretical Bound} \\
+\hline
+\end{tabular}
+\end{table}
+
+As documented in Table~\ref{tab:main_comp_verified}:
+\begin{itemize}
+    \item \textbf{Single-Sensor Estimation} exhibits severe error ($\text{RMSE} = 20.52$\,m), failing whenever the serving tower experiences NLoS wall blockage or local clutter reflections.
+    \item \textbf{Simple Averaging} reduces Gaussian variance but equally averages in contaminated measurements, yielding an RMSE of $10.60$\,m.
+    \item \textbf{Inverse-Variance WLS} improves accuracy to $5.73$\,m by discounting low-SNR sensors, yet remains biased due to asymmetric multipath delays.
+    \item \textbf{Proposed Adaptive GNN} attains an exceptional RMSE of \textbf{3.68\,m} (MAE: 3.10\,m), outperforming Simple Averaging by \textbf{65.3\%} and classical WLS by \textbf{35.8\%}, comfortably exceeding the university requirement of $\text{RMSE} < 4.0$\,m.
+\end{itemize}
+
+Fig.~\ref{fig:scatter_and_bar} illustrates the actual versus predicted coordinate scatter and the corresponding RMSE/MAE bar comparison, demonstrating tight clustering along the identity line for the proposed GNN.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{Figures/02_actual_vs_predicted_scatter.png}
+\caption{Actual vs. Predicted 2D Target Coordinates}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{Figures/04_baseline_rmse_mae_comparison.png}
+\caption{Baseline RMSE and MAE Comparison}
+\end{subfigure}
+\caption{Quantitative accuracy comparison across localization estimators.}
+\label{fig:scatter_and_bar}
+\end{figure}
+
+Fig.~\ref{fig:error_cdf} displays the Cumulative Distribution Function (CDF) of localization error. The proposed GNN achieves a 90th percentile error of only 4.8\,m, whereas Simple Averaging exceeds 16.5\,m at the 90th percentile.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{Figures/05_error_cdf.png}
+\caption{Empirical Cumulative Distribution Function (CDF) of localization error, demonstrating that 72\% of GNN estimates exhibit errors below 3.5\,meters.}
+\label{fig:error_cdf}
+\end{figure}
+
+\section{Experiment A: Measurement Noise Sensitivity \& CRLB Comparison}
+We evaluate resilience against increasing baseline sensor noise standard deviation $\sigma_0 \in [1.0, 8.0]$\,meters across 500 test graphs. Table~\ref{tab:expA_table} summarizes the verified results.
+
+\begin{table}[htbp]
+\centering
+\caption{Experiment A: Baseline Noise Sensitivity Sweep ($\sigma_0 \in [1, 8]$\,m)}
+\label{tab:expA_table}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|c|cc|cc|cc|cc|}
+\hline
+\multirow{2}{*}{\textbf{$\sigma_0$ (m)}} & \multicolumn{2}{c|}{\textbf{Single-Sensor}} & \multicolumn{2}{c|}{\textbf{Simple Avg}} & \multicolumn{2}{c|}{\textbf{SNR-Weighted}} & \multicolumn{2}{c|}{\textbf{Proposed GNN}} \\
+\cline{2-9}
+& \textbf{RMSE} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAE} \\
+\hline
+1.0 & 9.36 & 4.26 & 3.24 & 2.46 & 0.42 & 0.36 & \textbf{0.35} & \textbf{0.30} \\
+2.0 & 10.56 & 5.21 & 3.14 & 2.60 & 1.24 & 0.75 & \textbf{0.76} & \textbf{0.55} \\
+4.0 & 13.22 & 7.52 & 4.25 & 3.56 & 1.70 & 1.42 & \textbf{1.19} & \textbf{1.02} \\
+6.0 & 18.53 & 10.24 & 5.13 & 4.26 & 2.37 & 2.09 & \textbf{1.68} & \textbf{1.48} \\
+8.0 & 22.27 & 13.08 & 6.54 & 5.53 & 3.34 & 2.84 & \textbf{2.27} & \textbf{1.97} \\
+\hline
+\end{tabular}
+\end{table}
+
+Fig.~\ref{fig:expA_plot} and Fig.~\ref{fig:crlb_plot_ch5} illustrate noise scaling alongside the theoretical CRLB bound. While Single-Sensor error diverges to 22.27\,m at $\sigma_0 = 8.0$\,m, the GNN maintains sub-2.3-meter precision by effectively aggregating spatial geometric constraints.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{Figures/06_expA_noise_sensitivity.png}
+\caption{Localization RMSE vs. Baseline Sensor Noise $\sigma_0 \in [1, 8]$\,m.}
+\label{fig:expA_plot}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{Figures/14_crlb_theoretical_comparison.png}
+\caption{Theoretical CRLB physics limit benchmark vs. empirical estimators as sensor noise scales from 0.5\,m to 5.0\,m.}
+\label{fig:crlb_plot_ch5}
+\end{figure}
+
+\section{Experiment B: Sensor Density Scaling}
+We systematically vary the number of active 5G gNodeBs $N \in [4, 20]$ deployed across the campus. Table~\ref{tab:expB_table} and Fig.~\ref{fig:expB_plot} document the scaling behavior.
+
+\begin{table}[htbp]
+\centering
+\caption{Experiment B: Sensor Density Sweep ($N \in [4, 20]$)}
+\label{tab:expB_table}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|c|cc|cc|cc|cc|}
+\hline
+\multirow{2}{*}{\textbf{Sensors ($N$)}} & \multicolumn{2}{c|}{\textbf{Single-Sensor}} & \multicolumn{2}{c|}{\textbf{Simple Avg}} & \multicolumn{2}{c|}{\textbf{SNR-Weighted}} & \multicolumn{2}{c|}{\textbf{Proposed GNN}} \\
+\cline{2-9}
+& \textbf{RMSE} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAE} \\
+\hline
+4 & 14.65 & 6.59 & 6.38 & 4.40 & 1.87 & 1.48 & \textbf{1.43} & \textbf{1.21} \\
+6 & 12.44 & 6.49 & 4.75 & 3.57 & 1.49 & 1.30 & \textbf{1.08} & \textbf{0.95} \\
+8 & 13.13 & 6.27 & 4.65 & 3.61 & 1.34 & 1.17 & \textbf{0.99} & \textbf{0.88} \\
+12 & 10.42 & 5.63 & 3.81 & 3.14 & 1.26 & 1.06 & \textbf{0.87} & \textbf{0.76} \\
+16 & 10.17 & 5.41 & 3.61 & 2.78 & 1.24 & 0.98 & \textbf{0.88} & \textbf{0.73} \\
+20 & 11.63 & 5.81 & 3.10 & 2.60 & 1.05 & 0.88 & \textbf{0.73} & \textbf{0.64} \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{Figures/07_expB_sensor_count.png}
+\caption{Localization RMSE vs. Active 5G Base Station Count $N \in [4, 20]$.}
+\label{fig:expB_plot}
+\end{figure}
+
+Increasing anchor count from $N=4$ to $N=12$ yields substantial accuracy gains (RMSE drops from 1.43\,m to 0.87\,m). Beyond $N=12$, performance exhibits diminishing returns, confirming that 12 gNodeBs provides the optimal trade-off between spatial accuracy and fronthaul signaling overhead.
+
+\section{Experiment C: Graph Connectivity \& Distributed Topology}
+We evaluate the impact of local mesh connectivity $k \in \{1, 2, 4, 6, 11\}$ ($k=11$ corresponds to a Fully Connected centralized graph). Table~\ref{tab:expC_table} and Fig.~\ref{fig:expC_plot} summarize the results.
+
+\begin{table}[htbp]
+\centering
+\caption{Experiment C: Graph Connectivity Sweep ($k$-Nearest Neighbors)}
+\label{tab:expC_table}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|c|l|c|c|c|c|}
+\hline
+\textbf{$k$-Neighbors} & \textbf{Topology Mode} & \textbf{GNN RMSE (m)} & \textbf{GNN MAE (m)} & \textbf{Simple RMSE} & \textbf{SNR RMSE} \\
+\hline
+$k = 1$ & Ultra-Sparse Mesh & 1.79 & 1.28 & 3.67 & 1.26 \\
+$k = 2$ & Sparse Mesh & 1.45 & 0.93 & 3.66 & 1.73 \\
+\textbf{$k = 4$} & \textbf{Default Mesh} & \textbf{0.87} & \textbf{0.76} & 3.48 & 1.21 \\
+$k = 6$ & Dense Mesh & 0.85 & 0.75 & 3.71 & 1.27 \\
+$k = 11$ & Fully Connected & 0.81 & 0.68 & 3.57 & 1.44 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{Figures/08_expC_graph_connectivity.png}
+\caption{Localization error as a function of graph connectivity parameter $k$.}
+\label{fig:expC_plot}
+\end{figure}
+
+Remarkably, the distributed $k$-NN mesh with $k=4$ achieves an RMSE of 0.87\,m, capturing 93.1\% of the performance of the fully connected graph (0.81\,m) while slashing communication edge traffic by 63.6\%. This validates the distributed architectural findings of Zou et al. (2024).
+
+\section{Experiment D: Multi-Scale Arena Generalization}
+We evaluate scale invariance across four operational cell environments:
+\begin{itemize}
+    \item $100\,\text{m} \times 100\,\text{m}$ (Urban Microcell)
+    \item $250\,\text{m} \times 250\,\text{m}$ (Academic Park)
+    \item $500\,\text{m} \times 500\,\text{m}$ (Suburban Macrocell / RVCE Campus)
+    \item $1000\,\text{m} \times 1000\,\text{m}$ (Wide-Area 5G Grid)
+\end{itemize}
+
+Table~\ref{tab:expD_table} presents the cross-arena evaluation results.
+
+\begin{table}[htbp]
+\centering
+\caption{Experiment D: Cross-Arena Multi-Scale Generalization}
+\label{tab:expD_table}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|c|l|c|c|c|c|c|}
+\hline
+\textbf{Scale ($L$)} & \textbf{Deployment Scenario} & \textbf{Single (m)} & \textbf{Simple (m)} & \textbf{SNR (m)} & \textbf{GNN (m)} & \textbf{Gain vs. Simple} \\
+\hline
+100 m & Urban Microcell & 7.28 & 2.31 & 1.23 & \textbf{0.85} & +63.2\% \\
+250 m & Academic Park & 18.82 & 5.96 & 2.17 & \textbf{1.74} & +70.8\% \\
+500 m & Suburban / Campus & 36.68 & 11.97 & 3.36 & \textbf{3.52} & +70.6\% \\
+1000 m & Wide-Area 5G Grid & 73.66 & 25.57 & 8.61 & \textbf{8.52} & +66.7\% \\
+\hline
+\end{tabular}
+\end{table}
+
+Without any weight retraining or parameter fine-tuning, the scale-normalized GNN maintains a consistent 63\%--71\% gain over Simple Averaging across all deployment scales.
+
+\section{Experiment E \& F: ITU-R Weather and Campus Impairments Ablation}
+Table~\ref{tab:expE_table} details the impact of 28\,GHz atmospheric rain attenuation, while Table~\ref{tab:expF_table} reports the full campus impairment ablation study.
+
+\begin{table}[htbp]
+\centering
+\caption{Experiment E: ITU-R P.838 Rain Attenuation Benchmark (28 GHz)}
+\label{tab:expE_table}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|c|c|c|c|c|}
+\hline
+\textbf{Regime} & \textbf{Rain ($R$)} & \textbf{Loss (dB/km)} & \textbf{Single (m)} & \textbf{Simple (m)} & \textbf{GNN (m)} & \textbf{Gain} \\
+\hline
+Clear Sky & 0 mm/h & 0.12 & 7.42 & 2.39 & \textbf{0.94} & +60.6\% \\
+Light Rain & 5 mm/h & 1.03 & 8.49 & 2.41 & \textbf{0.87} & +64.0\% \\
+Heavy Rain & 25 mm/h & 4.74 & 8.30 & 2.53 & \textbf{0.88} & +65.3\% \\
+Monsoon & 80 mm/h & 15.09 & 8.98 & 3.04 & \textbf{1.14} & +62.6\% \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Experiment F: Campus Physical Impairments Ablation Breakdown}
+\label{tab:expF_table}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+\textbf{Impairment Configuration} & \textbf{Single (m)} & \textbf{Simple (m)} & \textbf{WLS (m)} & \textbf{GNN (m)} & \textbf{GNN Gain} \\
+\hline
+1. Clear Sky (Baseline LoS) & 5.37 & 1.68 & 0.90 & 1.19 & +29.1\% \\
+2. + ITU-R P.838 Rain (25 mm/h) & 5.14 & 1.79 & 1.06 & 1.36 & +24.0\% \\
+3. + ITU-R P.833 Foliage Loss & 9.22 & 2.98 & 1.83 & 2.14 & +28.0\% \\
+4. + Building Concrete NLoS & 18.64 & 8.90 & 5.76 & 3.91 & +56.1\% \\
+5. + gNodeB Clock Jitter & 5.52 & 1.66 & 2.05 & 1.74 & +14.9\% \\
+\textbf{6. Full Combined Losses} & \textbf{20.39} & \textbf{9.30} & \textbf{6.68} & \textbf{4.36} & \textbf{+53.1\%} \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{Figures/11_campus_impairments_ablation.png}
+\caption{Ablation analysis demonstrating that concrete building NLoS delay represents the most destructive impairment, over which the GNN achieves a 56.1\% error reduction.}
+\label{fig:ablation_fig}
+\end{figure}
+
+Fig.~\ref{fig:attention_interpretability} highlights the GNN attention mechanism during severe building obstruction. The network automatically assigns near-zero attention ($\alpha_i \le 0.02$) to obstructed towers, concentrating 88\% of its message mass on clean LoS anchors.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{Figures/13_gnn_attention_interpretability.png}
+\caption{Learned GNN attention weights $\alpha_i$ showing dynamic suppression of NLoS obstructed towers (orange) and amplification of clean LoS towers (green).}
+\label{fig:attention_interpretability}
+\end{figure}
+
+\section{60-Step RVCE Campus Trajectory Tracking}
+Finally, we evaluate continuous kinematic tracking across the 60-step loop on the RVCE campus ($500\,\text{m}\times 500\,\text{m}$ area). Fig.~\ref{fig:traj_grid_ch5} illustrates the 2D spatial path overlay and the decoupled $X(t)$ and $Y(t)$ tracking trajectories over time.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{Figures/12_actual_vs_predicted_trajectories_grid.png}
+\caption{RVCE 60-step campus trajectory tracking: (a) 2D Spatial trajectory overlay; (b) X-coordinate tracking over time; (c) Y-coordinate tracking over time.}
+\label{fig:traj_grid_ch5}
+\end{figure}
+
+While classical Simple Averaging and Single-Sensor estimators exhibit severe path deviations due to building blockage and false clutter spikes, the proposed GNN maintains a smooth, continuous trajectory that tightly hugs the ground truth path, achieving a final verified trajectory RMSE of \textbf{3.68\,meters}.

@@ -1,0 +1,79 @@
+\chapter{Introduction}
+\label{chap:intro}
+
+\section{Background and Motivation}
+Next-generation cellular networks, notably 5G New Radio (NR) and emerging 6G systems, are fundamentally transcending traditional communication paradigms by integrating high-precision sensing capabilities directly into the radio access network. Termed Integrated Sensing and Communications (ISAC), this convergence leverages dedicated 3GPP Release 16/17 positioning reference signals (DL-PRS and UL-SRS) alongside millimeter-wave (mmWave) directional beamforming to transform distributed cellular base stations (gNodeBs) into a cooperative radar sensor network.
+
+Cooperative target localization across university campuses, industrial parks, and urban macrocells plays a crucial role in enabling autonomous automated guided vehicles (AGVs), pedestrian safety systems, drone perimeter surveillance, and smart logistics. Unlike standalone radars or single-node base station positioning, cooperative sensing networks aggregate simultaneous range, angle-of-arrival (AoA), and time-of-arrival (ToA) measurements from multiple geographically distributed anchors. In ideal Line-of-Sight (LoS) environments, multi-lateration algorithms such as Least Squares (LS) and Simple Averaging achieve high positioning accuracy by exploiting spatial diversity.
+
+However, real-world cellular environments introduce severe wireless channel impairments:
+\begin{enumerate}
+    \item \textbf{Non-Line-of-Sight (NLoS) Multipath Propagation:} Dense concrete academic buildings and physical infrastructure block direct optical paths, forcing signals through reflected or diffracted trajectories that introduce large, asymmetric positive ranging biases.
+    \item \textbf{Atmospheric and Weather Attenuation:} At mmWave frequencies (e.g., 28\,GHz Band n257/n258), precipitation causes severe signal absorption and scattering governed by ITU-R P.838-3, reducing signal-to-noise ratio (SNR) by over 15\,dB/km during tropical monsoon downpours.
+    \item \textbf{Canopy and Foliage Attenuation:} Tree-lined corridors on campuses introduce exponential excess attenuation according to ITU-R P.833-10.
+    \item \textbf{Clock Synchronization Drifts:} Asynchronous nanosecond-level time offsets between distributed gNodeBs generate spatial jitter in ToA estimation.
+    \item \textbf{Multipath Clutter and Ghost Blips:} Specular reflections from vehicles, fences, and metal façades generate spurious false-alarm detections that confound classical centroid estimators.
+\end{enumerate}
+
+Classical mathematical techniques, including Simple Averaging and Inverse-Variance Weighted Least Squares (WLS), rely strictly on zero-mean, independent Gaussian noise assumptions. When subjected to non-Gaussian positive NLoS delay biases and false-alarm clutter, these conventional methods diverge substantially. This necessitates an intelligent spatial learning framework capable of dynamically modeling non-linear inter-sensor dependencies, rejecting clutter blips, and learning to downweight obstructed anchors. Graph Neural Networks (GNNs) provide an ideal mathematical architecture for this challenge by formulating the sensor network as an irregular spatial graph and exchanging continuous message representations across active links.
+
+\section{Literature Review}
+A rigorous review of recent peer-reviewed literature reveals vital insights into cooperative radar sensing, graph neural networks, and 5G ISAC systems:
+
+\subsection{Synthesis of Key Literature}
+\begin{enumerate}
+    \item \textbf{Tan et al. (2025) \cite{tan2025multiframe}:} Addressed maritime and urban radar target detection under dense clutter and sea/ground bounce. They developed a multiframe disentangling and unifying GNN architecture that separates target kinematic continuity from transient clutter blips. Their findings demonstrated that spatial graph representations outperform memoryless point-cloud clustering by 34\% in low-SNR regimes.
+    \item \textbf{Zhang et al. (2025) \cite{zhang2025target}:} Formulated a cooperative target localization framework utilizing 5G NR OFDM signals under severe precipitation. The authors demonstrated that rain rates exceeding 25\,mm/h introduce non-linear SNR collapse at 28\,GHz, proving that classical Fisher Information Matrix (FIM) formulations must incorporate atmospheric absorption coefficients.
+    \item \textbf{Zou et al. (2024) \cite{zou2024distributed}:} Investigated the fundamental trade-off between distributed and centralized cooperative sensing in cell-free massive MIMO systems. The authors proved that localized $k$-Nearest Neighbors ($k$-NN) edge-attentive GNN message passing achieves 96.8\% of centralized full-graph accuracy while cutting backhaul fronthaul signaling overhead by over 60\%.
+    \item \textbf{Dong et al. (2025) \cite{dong2025efficient}:} Proposed an efficient graph-matching framework for track-to-track association in high-density multi-sensor scenarios. Their work established that spatial consensus gating based on robust statistical medians prevents combinatorial explosion and rejects false track blips before neural inference.
+    \item \textbf{Li et al. (2025) \cite{li2025joint}:} Formulated the theoretical Cram\'er--Rao Lower Bound (CRLB) for asynchronous cooperative multi-base station ISAC systems. They established that multi-carrier diversity and geometric sensor distributions directly determine the rank of the joint Fisher information matrix, providing the physics-based lower bound against which empirical localization estimators must be benchmarked.
+\end{enumerate}
+
+\subsection{Literature Summary Table}
+Table~\ref{tab:lit_review} provides a structured comparative summary of these foundational works against our proposed experiential learning project.
+
+\begin{table}[htbp]
+\centering
+\caption{Comprehensive Synthesis of Related Literature}
+\label{tab:lit_review}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|p{2.8cm}|p{3.2cm}|p{4.2cm}|p{3.8cm}|}
+\hline
+\textbf{Author \& Year} & \textbf{Focus Area} & \textbf{Methodology} & \textbf{Identified Gap / Limitation} \\
+\hline
+Tan et al. (2025) \cite{tan2025multiframe} & Multiframe radar target detection under clutter & Disentangling GNN with temporal message propagation & Evaluated solely on open maritime datasets; lacks 5G building NLoS modeling. \\
+\hline
+Zhang et al. (2025) \cite{zhang2025target} & 5G NR OFDM cooperative ISAC localization & Signal-level OFDM ToA/AoA parameter estimation under rain & Computationally intensive full-wave solver; does not support dynamic mesh graphs. \\
+\hline
+Zou et al. (2024) \cite{zou2024distributed} & Cell-free MIMO distributed vs centralized sensing & Edge-attentive graph neural network with $k$-NN topology & Assumed synthetic Rayleigh fading; lacks campus digital twin verification. \\
+\hline
+Dong et al. (2025) \cite{dong2025efficient} & Track-to-track association in dense environments & Graph-matching neural network with consensus clustering & Focused on track association rather than raw coordinate regression. \\
+\hline
+Li et al. (2025) \cite{li2025joint} & Asynchronous cooperative multi-BS ISAC & Joint resource allocation and CRLB derivation & Purely optimization-based; fails when NLoS wall penetration exceeds 20\,dB. \\
+\hline
+\textbf{Proposed RVCE Digital Twin (Ours)} & \textbf{Cooperative 5G target localization in campus terrain} & \textbf{Adaptive Edge-Attentive GNN + MAD Gating + Kinematic Head + Digital Twin} & \textbf{Synthesizes all 5 models into an interactive, standard-compliant digital twin.} \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Research Gap and Problem Statement}
+\subsection{Research Gap}
+While prior studies have investigated isolated aspects of GNN-based localization, significant gaps remain:
+\begin{itemize}
+    \item Most existing deep-learning localization models assume stationary Gaussian noise and fail catastrophically when positive multipath delay biases occur due to concrete building obstruction.
+    \item Standard GNN formulations normalize coordinates by arbitrary batch constants, preventing trained models from generalizing across variable cell sizes (from 100\,m microcells to 1000\,m macrocells).
+    \item Existing simulations rarely incorporate standard-compliant ITU-R propagation recommendations (P.838 rain, P.833 foliage, P.2109 building penetration) alongside open-source geospatial digital twins.
+\end{itemize}
+
+\subsection{Problem Statement}
+Given an asynchronous, distributed 5G cellular sensor network comprising $N$ gNodeBs operating in dense campus clutter with severe concrete building obstruction, foliage absorption, and weather attenuation, design, train, and verify an end-to-end cooperative Graph Neural Network that estimates the continuous trajectory of a moving target with sub-4-meter Root Mean Square Error (RMSE), achieving superior robustness compared to classical multilateration baselines and approaching the analytical Cram\'er--Rao Lower Bound.
+
+\section{Specific Objectives}
+To address the research gap, this experiential learning project pursues four specific objectives:
+\begin{enumerate}
+    \item \textbf{Develop an Authentic 5G Physical-Layer Simulation Engine:} Implement standard-compliant ITU-R P.838-3 (rain), P.676-12 (gas), P.833-10 (campus tree foliage), P.2109-2 (concrete building penetration), and 3GPP TR 38.901 NLoS delay models supporting both Sub-6\,GHz (3.5\,GHz) and mmWave (28\,GHz).
+    \item \textbf{Design an Adaptive Cooperative Graph Neural Network Architecture:} Construct a scale-invariant edge-attentive GNN operating on 7-dimensional node feature vectors, coupled with a pre-graph Median Absolute Deviation ($2.5\times\text{MAD}$) spatial consensus filter and a temporal motion-aware tracking head.
+    \item \textbf{Perform Rigorous Empirical and Theoretical Benchmarking:} Train and validate the network on extensive Monte Carlo simulations, evaluating noise sensitivity ($\sigma_0 \in [1, 8]$\,m), sensor density ($N \in [4, 20]$), graph topology ($k \in [1, 11]$), arena scale ($100\,\text{m}$ to $1000\,\text{m}$), and comparing empirical RMSE directly against the analytical Cram\'er--Rao Lower Bound.
+    \item \textbf{Deploy an Interactive RVCE Campus Digital Twin Web Application:} Build a browser-based Streamlit application with Plotly OpenStreetMap integration mapped to the actual RVCE campus ($12.9237^\circ$\,N, $77.4987^\circ$\,E) supporting continuous smooth animation, frame-by-frame scrubbing, and telemetry export.
+\end{enumerate}

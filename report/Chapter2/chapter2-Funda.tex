@@ -1,0 +1,149 @@
+\chapter{Theoretical Fundamentals}
+\label{chap:funda}
+
+\section{System Model and 2D Sensor Geometry}
+Consider a two-dimensional Cartesian surveillance arena $\mathcal{A} \subset \mathbb{R}^2$ characterized by spatial dimension $L \times L$ (with $L = 500$\,m for the RVCE campus). A mobile ground target is located at true position vector:
+\begin{equation}
+\mathbf{p}_{\text{target}} = [x_{\text{true}}, y_{\text{true}}]^T \in \mathbb{R}^2.
+\end{equation}
+The 5G cellular sensor network consists of $N$ static gNodeBs positioned at known anchor coordinates:
+\begin{equation}
+\mathbf{p}_i = [x_i, y_i]^T \in \mathbb{R}^2, \quad \forall i \in \{1, 2, \dots, N\}.
+\end{equation}
+The true geometric Euclidean distance between anchor $i$ and the mobile target is:
+\begin{equation}
+d_i = \|\mathbf{p}_i - \mathbf{p}_{\text{target}}\|_2 = \sqrt{(x_i - x_{\text{true}})^2 + (y_i - y_{\text{true}})^2}.
+\end{equation}
+
+Each active 5G gNodeB measures the target's spatial position through a combination of Time-of-Arrival (ToA) ranging and Angle-of-Arrival (AoA) estimation:
+\begin{equation}
+\mathbf{z}_i = \mathbf{p}_{\text{target}} + \mathbf{b}_i + \mathbf{n}_i,
+\label{eq:measurement_model}
+\end{equation}
+where $\mathbf{n}_i \sim \mathcal{N}(\mathbf{0}, \sigma_i^2 \mathbf{I}_2)$ represents zero-mean Gaussian thermal and estimation noise, and $\mathbf{b}_i \ge \mathbf{0}$ denotes the positive ranging bias induced by Non-Line-of-Sight (NLoS) multipath propagation.
+
+\section{Classical Estimation Baselines and Physics Limits}
+\subsection{Single-Sensor Estimation}
+In conventional non-cooperative cellular positioning, the mobile station connects exclusively to the serving cell exhibiting the highest instantaneous received signal quality (SNR):
+\begin{equation}
+i^* = \arg\max_{i \in \{1, \dots, N\}} \text{SNR}_i, \quad \hat{\mathbf{p}}_{\text{single}} = \mathbf{z}_{i^*}.
+\end{equation}
+While computationally trivial, this single-anchor approach is severely vulnerable to localized obstruction and multipath fading.
+
+\subsection{Simple Cooperative Averaging}
+When $M \le N$ active base stations report visible detections, naive centralized cooperative fusion computes the arithmetic mean:
+\begin{equation}
+\hat{\mathbf{p}}_{\text{simple}} = \frac{1}{M} \sum_{i=1}^M \mathbf{z}_i.
+\end{equation}
+Although averaging attenuates zero-mean Gaussian noise by a factor of $1/\sqrt{M}$, it equally integrates contaminated measurements from severely biased NLoS sensors.
+
+\subsection{Inverse-Variance Weighted Sensor Fusion (WLS)}
+Assuming known sensor noise variances $\sigma_i^2$, the maximum likelihood estimator minimizes the weighted residual sum of squares:
+\begin{equation}
+\mathcal{L}_{\text{WLS}}(\mathbf{p}) = \sum_{i=1}^M \frac{\|\mathbf{z}_i - \mathbf{p}\|_2^2}{\sigma_i^2}.
+\end{equation}
+Taking the partial derivative with respect to $\mathbf{p}$ and equating to zero:
+\begin{equation}
+\nabla_{\mathbf{p}} \mathcal{L}_{\text{WLS}} = -2 \sum_{i=1}^M \frac{\mathbf{z}_i - \mathbf{p}}{\sigma_i^2} = \mathbf{0} \implies \hat{\mathbf{p}}_{\text{WLS}} = \frac{\sum_{i=1}^M \frac{\mathbf{z}_i}{\sigma_i^2}}{\sum_{i=1}^M \frac{1}{\sigma_i^2}}.
+\label{eq:wls_theory}
+\end{equation}
+While optimal for unbiased Gaussian measurements, Eq.~\eqref{eq:wls_theory} degrades severely under heavy-tailed NLoS delays.
+
+\subsection{Analytical Cram\'er--Rao Lower Bound (CRLB)}
+The Cram\'er--Rao Lower Bound establishes the theoretical performance ceiling for any unbiased spatial estimator. For 2D position vector $\boldsymbol{\theta} = [x, y]^T$, the Fisher Information Matrix (FIM) $\mathbf{J} \in \mathbb{R}^{2 \times 2}$ is accumulated over all visible anchors:
+\begin{equation}
+\mathbf{J} = \sum_{i=1}^M \mathbf{J}_i = \sum_{i=1}^M \frac{1}{\sigma_i^2} \mathbf{I}_2 = \left( \sum_{i=1}^M \frac{1}{\sigma_i^2} \right) \mathbf{I}_2.
+\end{equation}
+The error covariance matrix satisfies the matrix inequality $\text{Cov}(\hat{\boldsymbol{\theta}}) \ge \mathbf{J}^{-1}$. Taking the trace yields the fundamental CRLB on Root Mean Square Error:
+\begin{equation}
+\text{CRLB} = \sqrt{\text{tr}(\mathbf{J}^{-1})} = \sqrt{\frac{2}{\sum_{i=1}^M \frac{1}{\sigma_i^2}}}.
+\label{eq:crlb_theory}
+\end{equation}
+Eq.~\eqref{eq:crlb_theory} provides the theoretical benchmark against which all empirical neural and classical baselines are evaluated.
+
+\section{5G Physical-Layer Wireless Channel Impairments}
+To ensure authentic telecommunication fidelity, our model integrates physical propagation phenomena governed by ITU-R recommendations and 3GPP specifications:
+
+\subsection{Free-Space Path Loss and Carrier Frequency}
+Under the 3GPP TR 38.901 Urban Micro (UMi) path loss model, the basic transmission loss over distance $d_i$ at frequency $f_c$ is:
+\begin{equation}
+\text{PL}_{\text{FS}}(d_i, f_c) = 20 \log_{10}(d_i) + 20 \log_{10}(f_c) - 147.55 \quad [\text{dB}].
+\end{equation}
+We evaluate two standard 5G carrier bands:
+\begin{itemize}
+    \item \textbf{Sub-6 GHz (C-Band n78):} $f_c = 3.5$\,GHz, exhibiting favorable building penetration but reduced bandwidth.
+    \item \textbf{mmWave (Band n257/n258):} $f_c = 28.0$\,GHz, providing gigahertz bandwidth for centimeter-level ToA resolution at the cost of high atmospheric vulnerability.
+\end{itemize}
+
+\subsection{ITU-R P.838-3 and P.676-12 Atmospheric \& Rain Attenuation}
+At 28\,GHz, precipitation introduces severe electromagnetic absorption. According to ITU-R P.838-3, specific rain attenuation $\gamma_R$ (dB/km) is given by the power-law model:
+\begin{equation}
+\gamma_R(f_c, R) = k(f_c) \cdot R^{\alpha(f_c)} \quad [\text{dB/km}],
+\end{equation}
+where $R$ is the precipitation rate in mm/h ($R \in \{0, 5, 25, 80\}$\,mm/h), and $k = 0.187, \alpha = 1.021$ at 28\,GHz. Combining ITU-R P.676-12 gaseous absorption $\gamma_{\text{gas}} \approx 0.16$\,dB/km, total atmospheric loss across distance $d_i$ is:
+\begin{equation}
+L_{\text{weather}, i} = (\gamma_R + \gamma_{\text{gas}}) \cdot \frac{d_i}{1000} \quad [\text{dB}].
+\end{equation}
+
+\subsection{ITU-R P.833-10 Campus Foliage Loss}
+For links crossing simulated RVCE campus tree canopy zones, vegetation attenuation is computed via:
+\begin{equation}
+L_{\text{veg}, i} = A_m \left( 1 - \exp\left(-\frac{d_{\text{veg}, i} \cdot \gamma_{\text{veg}}}{A_m}\right) \right) \quad [\text{dB}],
+\end{equation}
+where $A_m = 25.0$\,dB is maximum canopy loss and $\gamma_{\text{veg}} = 0.45$\,dB/m.
+
+\subsection{ITU-R P.2109-2 Concrete Building Penetration \& NLoS Delay Bias}
+When the line-of-sight vector between anchor $i$ and the mobile target intersects concrete academic buildings, wall penetration loss is:
+\begin{equation}
+L_{\text{bldg}, i} = 5.0 + 4.0 \cdot f_{\text{GHz}} \quad [\text{dB}],
+\end{equation}
+resulting in $19.0$\,dB loss at 3.5\,GHz and $117.0$\,dB (complete blockage) at 28\,GHz. Furthermore, obstructed anchors incur an asymmetric positive multipath delay:
+\begin{equation}
+b_{\text{NLoS}, i} \sim \text{Rayleigh}\left(\sigma_{\text{nlos}} = 12.0\,\text{m}\right).
+\end{equation}
+
+\subsection{gNodeB Clock Synchronization Jitter and Active Measurement Noise}
+Clock synchronization offsets between gNodeBs translate into spatial ranging error:
+\begin{equation}
+\delta_{\text{clk}, i} \sim \mathcal{N}\left(0, \sigma_{\text{clk}}^2\right), \quad \sigma_{\text{clk}} = c \cdot \tau_{\text{jitter}} \approx 1.5\,\text{m}.
+\end{equation}
+The received SNR at anchor $i$ is:
+\begin{equation}
+\text{SNR}_i = P_{\text{tx}} + G_{\text{tx}} + G_{\text{rx}} - \text{PL}_{\text{FS}} - L_{\text{weather}, i} - L_{\text{veg}, i} - L_{\text{bldg}, i} - P_{\text{noise}},
+\end{equation}
+yielding instantaneous measurement standard deviation:
+\begin{equation}
+\sigma_i = \sigma_0 \cdot \sqrt{1 + 10^{-\text{SNR}_i / 10}} \cdot (1 + 2.5 \cdot \mathbb{I}_{\text{NLoS}, i}).
+\end{equation}
+
+\section{Graph Neural Network Mathematical Formulation}
+We formulate the distributed 5G cooperative network as an undirected spatial graph $\mathcal{G} = (\mathcal{V}, \mathcal{E})$, where $\mathcal{V} = \{v_1, \dots, v_N\}$ represents the 5G gNodeB anchors, and $\mathcal{E}$ represents active inter-node wireless mesh links.
+
+\subsection{Node Feature Vector}
+Following the formulation of Zou et al. (2024), each anchor $i$ is initialized with a 7-dimensional physical node feature vector:
+\begin{equation}
+\mathbf{h}_i^{(0)} = \left[ x_i, y_i, z_{ix}, z_{iy}, \sigma_i, \text{SNR}_i, \text{LoS}_i \right]^T \in \mathbb{R}^7,
+\label{eq:node_feat_ppt}
+\end{equation}
+where $[x_i, y_i]$ are anchor coordinates, $[z_{ix}, z_{iy}]$ are raw target measurements, $\sigma_i$ is uncertainty, $\text{SNR}_i$ is received signal strength, and $\text{LoS}_i \in \{0, 1\}$ is line-of-sight status.
+
+\subsection{Message Passing and Neighborhood Aggregation}
+At each graph neural network layer $l \in \{1, 2, \dots, L_{\text{layers}}\}$, anchor $i$ aggregates parametric messages from its active topological neighbors $\mathcal{N}(i)$:
+\begin{equation}
+\mathbf{m}_i^{(l)} = \sum_{j \in \mathcal{N}(i)} \psi^{(l)}\left( \mathbf{h}_j^{(l-1)}, \mathbf{e}_{ij} \right),
+\end{equation}
+where $\mathbf{e}_{ij}$ is the inter-node edge feature vector encoding spatial distance and SNR gradient. The node state is updated via residual transformation:
+\begin{equation}
+\mathbf{h}_i^{(l)} = \text{LayerNorm}\left( \mathbf{h}_i^{(l-1)} + \text{ReLU}\left( \mathbf{W}_s^{(l)} \mathbf{h}_i^{(l-1)} + \mathbf{W}_n^{(l)} \mathbf{m}_i^{(l)} + \mathbf{b}^{(l)} \right) \right).
+\end{equation}
+
+\subsection{Attention Pooling and Coordinate Readout}
+To synthesize node representations into a graph-level state, a self-attention scoring mechanism assigns dynamic importance weights:
+\begin{equation}
+\alpha_i = \frac{\exp\left( \mathbf{w}_{\text{att}}^T \mathbf{h}_i^{(L_{\text{layers}})} \right)}{\sum_{k=1}^N \exp\left( \mathbf{w}_{\text{att}}^T \mathbf{h}_k^{(L_{\text{layers}})} \right)}, \quad \mathbf{h}_{\text{graph}} = \sum_{i=1}^N \alpha_i \mathbf{h}_i^{(L_{\text{layers}})}.
+\end{equation}
+The final 2D target coordinate estimate is regressed via a multi-layer perceptron (MLP) head:
+\begin{equation}
+\hat{\mathbf{p}}_{\text{GNN}} = \text{MLP}_{\text{head}}\left( \mathbf{h}_{\text{graph}} \right) \in \mathbb{R}^2.
+\end{equation}
+Through end-to-end backpropagation, the attention weights $\alpha_i$ automatically learn to suppress obstructed NLoS nodes while amplifying clean LoS anchors.

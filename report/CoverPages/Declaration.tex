@@ -1,0 +1,66 @@
+\addcontentsline{toc}{chapter}{Declaration}\vspace{-1cm}
+%Border
+\begin{tikzpicture}[remember picture, overlay]
+	\draw[line width = 4pt] ($(current page.north west) + (0.75in,-0.75in)$) rectangle ($(current page.south east) + (-0.75in,0.75in)$);
+\end{tikzpicture}
+\thispagestyle{empty}
+\begin{center}
+	\Large\textbf{\underline{DECLARATION}} \par
+\end{center}
+
+\sloppy
+\noindent We, \textbf{\printStuNameA}, \textbf{\printStuNameB}, and \textbf{\printStuNameC}, students of B.E., Department of Electronics and Telecommunication Engineering, RV College of Engineering, Bengaluru, hereby declare that the Experiential Learning report for the course \textbf{5G Air Interface \& Network Protocols (ET372IA)}, titled `\textbf{\printTitle}', has been carried out by us and submitted in partial fulfilment for the award of the degree of \textbf{Bachelor of Engineering} in \textbf{Electronics and Telecommunication Engineering} during the year \printAcadYear.\par
+
+\noindent Further \ifPG I \else\ifStuNameBUsed we \else I \fi \fi declare that the content of the dissertation has not been submitted previously by anybody for the award of any degree or diploma to any other university.\par
+
+\noindent We also declare that any Intellectual Property Rights generated out of this project carried out at RVCE will be the property of RV College of Engineering, Bengaluru and we will be among the authors of the same.\par
+
+\vspace{1cm}
+\noindent Place: Bengaluru\par
+\vspace{0.5cm}
+\noindent Date: \par
+\ifStuNameEUsed \vspace{1cm}
+\else \vspace{2cm}
+\fi
+\begin{flushright}
+	\ifIDP \ifStuNameFUsed
+	\printStuNameA \par
+	\printStuNameB \par
+	\printStuNameC \par
+	\printStuNameD \par
+	\printStuNameE \par
+	\printStuNameF \par
+	\else
+	\printStuNameA \par
+	\printStuNameB \par
+	\printStuNameC \par
+	\printStuNameD \par
+	\printStuNameE \par
+	\fi
+	\else
+	\ifPG
+	\printStuNameA \par
+	\else
+	\ifStuNameDUsed
+	\printStuNameA \par
+	\printStuNameB \par
+	\printStuNameC \par
+	\printStuNameD \par
+	\else
+	\ifStuNameCUsed
+	\printStuNameA \par
+	\printStuNameB \par
+	\printStuNameC \par
+	\else
+	\ifStuNameBUsed
+	\printStuNameA \par
+	\printStuNameB \par
+	\else
+	\printStuNameA \par
+	\fi
+	\fi
+	\fi
+	\fi
+	\fi
+\end{flushright}
+\fussy

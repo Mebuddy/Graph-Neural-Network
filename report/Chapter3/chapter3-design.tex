@@ -1,0 +1,112 @@
+\chapter{System Design and Architecture}
+\label{chap:design}
+
+\section{Five-Stage Cooperative 5G-Radar Sensing Pipeline}
+The end-to-end architecture of the proposed cooperative localization system is structured into five sequential computational stages, illustrated conceptually in Fig.~\ref{fig:sys_pipeline}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{Figures/01_network_topology_and_localization.png}
+\caption{System architecture and spatial network topology of the 5G cooperative radar sensing digital twin across the RVCE campus.}
+\label{fig:sys_pipeline}
+\end{figure}
+
+\subsection{Stage 1: Multi-Sensor 5G RF Sensing \& Measurement Acquisition}
+Distributed gNodeBs continuously transmit 5G NR Positioning Reference Signals (DL-PRS) and receive Sounding Reference Signals (UL-SRS). Upon target reflection, each anchor $i$ computes raw range and bearing estimates, subject to geometric path loss, rain attenuation, tree foliage loss, concrete building penetration, and nanosecond clock jitter. Additionally, false-alarm multipath reflections generate Poisson-distributed clutter blips in the vicinity of reflective campus structures.
+
+\subsection{Stage 2: Spatial Consensus Gating and Clutter Suppression}
+To prevent ghost clutter blips from contaminating graph message passing, raw detections are processed by a robust statistical spatial gating mechanism:
+\begin{enumerate}
+    \item Compute the 2D geometric median of all candidate detections:
+    \begin{equation}
+    \boldsymbol{\mu}_{\text{med}} = \arg\min_{\mathbf{m} \in \mathbb{R}^2} \sum_{k=1}^K \|\mathbf{z}_k - \mathbf{m}\|_2.
+    \end{equation}
+    \item Compute the Median Absolute Deviation (MAD) across all detections:
+    \begin{equation}
+    \text{MAD} = \text{median}_{k \in \{1, \dots, K\}} \left( \|\mathbf{z}_k - \boldsymbol{\mu}_{\text{med}}\|_2 \right).
+    \end{equation}
+    \item Establish adaptive spatial gating threshold:
+    \begin{equation}
+    \tau_{\text{gate}} = \max\left(2.5 \times \text{MAD}, 10.0\,\text{m}\right).
+    \end{equation}
+    \item Any raw detection blip $\mathbf{z}_k$ satisfying $\|\mathbf{z}_k - \boldsymbol{\mu}_{\text{med}}\|_2 > \tau_{\text{gate}}$ is classified as false-alarm clutter and purged before graph construction.
+\end{enumerate}
+
+\subsection{Stage 3: Dynamic Spatial Graph Topology Construction}
+The sanitized sensor nodes are interconnected into a spatial graph $\mathcal{G} = (\mathcal{V}, \mathcal{E})$. We support two distinct topological paradigms:
+\begin{itemize}
+    \item \textbf{Distributed $k$-NN Mesh Topology:} Each gNodeB connects solely to its $k$ spatially closest neighboring towers ($k=4$). Communication overhead scales as $\mathcal{O}(k \cdot N)$, enabling localized peer-to-peer message passing over 5G Xn interfaces.
+    \item \textbf{Centralized Fully Connected Topology:} All $N$ gNodeBs exchange states with a central Mobile Edge Computing (MEC) server, scaling as $\mathcal{O}(N^2)$.
+\end{itemize}
+
+\subsection{Stage 4: Edge-Attentive GNN Fusion}
+The constructed graph is ingested by a three-layer Edge-Attentive Graph Neural Network. Through successive message passing operations, each node updates its latent representation by combining neighboring states with inter-node edge features. A self-attention pooling head computes global weights $\alpha_i$, automatically suppressing obstructed NLoS towers and producing a normalized residual correction $\Delta \mathbf{p}$.
+
+\subsection{Stage 5: Kinematic Tracking Head and Performance Evaluation}
+Raw GNN coordinate predictions $\hat{\mathbf{p}}_{\text{raw}}(t)$ are fed into an adaptive temporal kinematic tracking head that enforces physical acceleration and velocity bounds, producing a smooth ground-truth trajectory estimate $\hat{\mathbf{p}}(t)$. Instantaneous errors are logged and benchmarked against classical baselines and the analytical CRLB limit.
+
+\section{Scale-Invariant Coordinate Normalization}
+A critical limitation of conventional deep learning models in spatial telecommunications is their failure to generalize when deployed in cell areas of different physical dimensions. If a neural network is trained exclusively on absolute meter coordinates in a $100\,\text{m}\times100\,\text{m}$ microcell, deploying it to a $500\,\text{m}\times500\,\text{m}$ campus or $1000\,\text{m}\times1000\,\text{m}$ macrocell results in catastrophic error scaling.
+
+To ensure universal scale invariance, our architecture normalizes all input spatial quantities by the instantaneous arena dimension $L$:
+\begin{align}
+\tilde{\mathbf{p}}_i &= \frac{\mathbf{p}_i}{L} \in [0, 1]^2, \quad \tilde{\mathbf{z}}_i = \frac{\mathbf{z}_i}{L} \in [0, 1]^2, \\
+\tilde{\sigma}_i &= \frac{\sigma_i}{L}, \quad \tilde{\mathbf{e}}_{ij} = \left[ \frac{\mathbf{p}_j - \mathbf{p}_i}{L}, \frac{\|\mathbf{p}_j - \mathbf{p}_i\|_2}{L}, \frac{\Delta \text{SNR}_{ij}}{50} \right]^T.
+\end{align}
+The GNN regresses a scale-free residual offset $\Delta \tilde{\mathbf{p}} \in \mathbb{R}^2$ relative to the normalized initial centroid $\tilde{\mathbf{p}}_{\text{init}} = \hat{\mathbf{p}}_{\text{snr}} / L$:
+\begin{equation}
+\hat{\mathbf{p}}_{\text{final}} = L \cdot \left( \tilde{\mathbf{p}}_{\text{init}} + \Delta \tilde{\mathbf{p}} \right).
+\end{equation}
+Through this dimensionless formulation, the exact same trained neural weights operate seamlessly across arenas spanning 100\,m to 1000\,m with zero recalibration.
+
+\section{Temporal Motion-Aware Kinematic Head}
+Real ground targets (such as autonomous campus shuttles or delivery drones) possess finite physical momentum. High-frequency measurement spikes caused by sudden building edge diffraction can cause memoryless frame-by-frame estimators to jump unrealistically.
+
+We implement an exponentially smoothed kinematic state tracker:
+\begin{align}
+\hat{\mathbf{v}}(t) &= (1 - \alpha_v) \hat{\mathbf{v}}(t-1) + \alpha_v \frac{\hat{\mathbf{p}}_{\text{raw}}(t) - \hat{\mathbf{p}}(t-1)}{\Delta t}, \\
+\hat{\mathbf{p}}_{\text{pred}}(t) &= \hat{\mathbf{p}}(t-1) + \text{clip}\left(\hat{\mathbf{v}}(t), -v_{\max}, v_{\max}\right) \Delta t, \\
+\hat{\mathbf{p}}(t) &= \beta_p \hat{\mathbf{p}}_{\text{raw}}(t) + (1 - \beta_p) \hat{\mathbf{p}}_{\text{pred}}(t),
+\end{align}
+with calibrated tracking parameters $\alpha_v = 0.45$, $\beta_p = 0.75$, $v_{\max} = 35.0$\,m/s, and maximum spatial jump threshold $d_{\text{jump}} = 45.0$\,m.
+
+\section{Simulation and Hyperparameter Configuration}
+Table~\ref{tab:hyperparams} summarizes the complete simulation, telecommunication, and deep learning hyperparameters employed throughout this project.
+
+\begin{table}[htbp]
+\centering
+\caption{System Simulation and Neural Network Hyperparameters}
+\label{tab:hyperparams}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|l|c|}
+\hline
+\textbf{Category} & \textbf{Parameter} & \textbf{Configured Value} \\
+\hline
+\multirow{6}{*}{5G Physical Layer} & Carrier Frequencies ($f_c$) & 3.5 GHz (Sub-6) / 28.0 GHz (mmWave) \\
+& Transmit Power ($P_{\text{tx}}$) & 30 dBm (1.0 W) \\
+& Combined Antenna Gains ($G_{\text{tx}} + G_{\text{rx}}$) & 18.0 dBi \\
+& Receiver Thermal Noise Floor ($P_{\text{noise}}$) & -95.0 dBm \\
+& Baseline Measurement Noise ($\sigma_0$) & 0.9 m (Rel-16 PRS standard) \\
+& Clock Jitter Offset ($\sigma_{\text{clk}}$) & 1.5 m (5 ns timing drift) \\
+\hline
+\multirow{4}{*}{Campus Terrain} & RVCE Spatial Arena Scale ($L$) & $500.0\,\text{m} \times 500.0\,\text{m}$ \\
+& Number of 5G gNodeBs ($N$) & 12 static anchors \\
+& Maximum Concrete Wall Loss ($L_{\text{bldg}}$) & 19 dB (Sub-6) / 117 dB (mmWave) \\
+& Maximum Foliage Canopy Loss ($A_m$) & 25.0 dB ($\gamma_{\text{veg}} = 0.45$\,dB/m) \\
+\hline
+\multirow{6}{*}{Neural Network} & Graph Architecture & Edge-Attentive Message Passing GNN \\
+& Hidden Feature Dimension ($d_{\text{hidden}}$) & 64 units \\
+& Number of Message Passing Layers & 3 layers \\
+& Activation Function & LeakyReLU ($\alpha = 0.1$) \\
+& Attention Mechanism & Multi-Head Self-Attention Pooling \\
+& Total Trainable Parameters & 110,882 weights ($\approx 444$\,KB) \\
+\hline
+\multirow{5}{*}{Training \& Optimization} & Training Loss Function & Smooth L1 (Huber Loss, $\delta = 1.0$) \\
+& Optimizer & AdamW (weight decay $= 10^{-4}$) \\
+& Learning Rate Schedule & Cosine Annealing ($\text{lr}_0 = 10^{-3}$, $\text{lr}_{\min} = 10^{-5}$) \\
+& Batch Size & 32 graphs per batch \\
+& Training Dataset Volume & 2,500 Monte Carlo graphs \\
+\hline
+\end{tabular}
+\end{table}

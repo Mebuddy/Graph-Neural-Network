@@ -1,0 +1,101 @@
+\chapter{Methodology and Implementation}
+\label{chap:implement}
+
+\section{Software Stack and Toolchain}
+The complete cooperative sensing pipeline and digital twin platform were implemented using a modern, open-source scientific computing stack:
+\begin{itemize}
+    \item \textbf{Programming Language:} Python 3.12.
+    \item \textbf{Deep Learning Framework:} PyTorch 2.15.0 (CPU/CUDA) utilized for defining graph neural network tensor graphs, automatic differentiation, and parameter optimization.
+    \item \textbf{Scientific Computing:} NumPy and SciPy for multi-dimensional spatial tensor algebra, ray-tracing polygon intersection tests, and statistical geometric median computation.
+    \item \textbf{Visualization and Plotting:} Matplotlib and Seaborn for high-resolution 300\,DPI research figures; Plotly 7.1.0 for dynamic interactive geographic map rendering.
+    \item \textbf{Web Application Framework:} Streamlit 1.66.0 for hosting the real-time browser-based RVCE 5G Campus Digital Twin dashboard.
+\end{itemize}
+
+\section{Synthetic Dataset Generation Pipeline}
+Because collecting tens of thousands of ground-truth cellular positioning samples with centimeter-level precision in a live university campus under controlled torrential rain is practically infeasible, we developed an authentic physical-layer Monte Carlo channel simulation generator.
+
+For each training graph $\mathcal{G}_k$:
+\begin{enumerate}
+    \item A random target coordinate $\mathbf{p}_{\text{target}}$ is sampled uniformly across the $L \times L$ arena.
+    \item A carrier frequency $f_c \in \{3.5, 28.0\}$\,GHz and rain precipitation rate $R \in [0, 80]$\,mm/h are drawn from empirical campus weather distributions.
+    \item Line segments connecting each anchor $\mathbf{p}_i$ to $\mathbf{p}_{\text{target}}$ are tested against 2D polygonal bounding boxes representing campus academic buildings (Civil, Mechanical, Admin, ECE blocks) and tree canopy foliage zones (Main Avenue, Library Park).
+    \item Attenuation components are accumulated to determine instantaneous received SNR and measurement uncertainty $\sigma_i$.
+    \item Nanosecond clock jitter and asymmetric Rayleigh NLoS delay biases are injected into obstructed anchors.
+    \item Spurious multipath clutter blips are generated using a spatial Poisson point process in the vicinity of concrete building boundaries.
+\end{enumerate}
+A total of 2,500 independent training graphs and 500 validation graphs were generated with fixed random seeds ($\text{SEED} = 42$) to guarantee strict reproducibility.
+
+\section{Spatial Consensus Gating Algorithm}
+Algorithm~\ref{alg:mad_gating} details the spatial consensus clutter rejection procedure implemented prior to neural message passing.
+
+\begin{tcolorbox}[colback=white,colframe=black!75!white,title=\textbf{Algorithm 1: Pre-Graph Spatial Consensus Clutter Gating}]
+\small
+\textbf{Input:} Raw measurement set $\mathcal{Z}_{\text{raw}} = \{\mathbf{z}_1, \dots, \mathbf{z}_M\}$, spatial multiplier $\kappa = 2.5$, minimum threshold $\tau_{\min} = 10.0$\,m \\
+\textbf{Output:} Sanitized measurement set $\mathcal{Z}_{\text{clean}}$
+\begin{enumerate}
+    \item Compute initial coordinate-wise spatial median:
+    $$\boldsymbol{\mu}_0 = \left[ \text{median}_k(z_{kx}), \text{median}_k(z_{ky}) \right]^T$$
+    \item Refine to geometric median $\boldsymbol{\mu}_{\text{med}}$ via Weiszfeld's iteratively reweighted algorithm:
+    $$\boldsymbol{\mu}^{(t+1)} = \frac{\sum_{k=1}^M \frac{\mathbf{z}_k}{\|\mathbf{z}_k - \boldsymbol{\mu}^{(t)}\|_2}}{\sum_{k=1}^M \frac{1}{\|\mathbf{z}_k - \boldsymbol{\mu}^{(t)}\|_2}}$$
+    \item Compute Euclidean deviation vector: $d_k = \|\mathbf{z}_k - \boldsymbol{\mu}_{\text{med}}\|_2, \quad \forall k \in \{1, \dots, M\}$
+    \item Compute Median Absolute Deviation: $\text{MAD} = \text{median}(\{d_1, \dots, d_M\})$
+    \item Compute rejection gate: $\tau_{\text{gate}} = \max\left(\kappa \cdot \text{MAD}, \tau_{\min}\right)$
+    \item $\mathcal{Z}_{\text{clean}} \leftarrow \emptyset$
+    \item \textbf{for each} $\mathbf{z}_k \in \mathcal{Z}_{\text{raw}}$ \textbf{do}
+    \item \quad \textbf{if} $d_k \le \tau_{\text{gate}}$ \textbf{then}
+    \item \quad \quad $\mathcal{Z}_{\text{clean}} \leftarrow \mathcal{Z}_{\text{clean}} \cup \{\mathbf{z}_k\}$
+    \item \quad \textbf{end if}
+    \item \textbf{end for}
+    \item \textbf{return} $\mathcal{Z}_{\text{clean}}$
+\end{enumerate}
+\end{tcolorbox}
+
+\section{Neural Loss Formulation and Training Optimization}
+To optimize model parameters $\boldsymbol{\theta}_{\text{GNN}}$ robustly against heavy-tailed NLoS outliers, we employ the Smooth L1 (Huber) loss function rather than Mean Squared Error (MSE):
+\begin{equation}
+\mathcal{L}_{\text{Huber}}(\hat{\mathbf{p}}, \mathbf{p}_{\text{true}}) = \frac{1}{B} \sum_{b=1}^B \sum_{c \in \{x, y\}} \ell_\delta\left( \hat{p}_{b, c} - p_{\text{true}, b, c} \right),
+\end{equation}
+where:
+\begin{equation}
+\ell_\delta(e) = \begin{cases} 
+\frac{1}{2} e^2, & \text{if } |e| \le \delta, \\
+\delta \cdot \left(|e| - \frac{1}{2} \delta\right), & \text{otherwise},
+\end{cases}
+\end{equation}
+with threshold parameter $\delta = 1.0$\,meter.
+
+The model is optimized using the AdamW optimizer with initial learning rate $\text{lr}_0 = 10^{-3}$, weight decay parameter $\lambda = 10^{-4}$, and a Cosine Annealing learning rate schedule over 20 training epochs:
+\begin{equation}
+\text{lr}(t) = \text{lr}_{\min} + \frac{1}{2}(\text{lr}_0 - \text{lr}_{\min})\left( 1 + \cos\left(\frac{t}{T_{\max}} \pi\right) \right),
+\end{equation}
+with $\text{lr}_{\min} = 10^{-5}$ and $T_{\max} = 20$. Training convergence curves are depicted in Fig.~\ref{fig:train_val_curves}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{Figures/03_training_validation_curves.png}
+\caption{Huber training and validation loss progression over 20 epochs demonstrating rapid and stable convergence with zero overfitting.}
+\label{fig:train_val_curves}
+\end{figure}
+
+\section{Interactive RVCE Campus Digital Twin Implementation}
+To provide an interactive telecommunication testbed, we implemented the complete digital twin as a web application (`app.py`) built using Streamlit and Plotly OpenStreetMap tiles.
+
+\subsection{Geospatial Coordinate Projection}
+The physical RVCE campus in Bengaluru is centered at latitude $12.9237^\circ$\,N and longitude $77.4987^\circ$\,E. Cartesian meter displacements $[x, y]$ in the $L \times L$ simulation frame are projected into WGS84 geographic coordinates using tangent-plane equirectangular approximations:
+\begin{align}
+\text{lat}(x, y) &= \text{lat}_{\text{center}} + \left( \frac{y - L/2}{R_{\text{earth}}} \right) \times \left(\frac{180}{\pi}\right), \\
+\text{lon}(x, y) &= \text{lon}_{\text{center}} + \left( \frac{x - L/2}{R_{\text{earth}} \cdot \cos(\text{lat}_{\text{center}} \cdot \pi/180)} \right) \times \left(\frac{180}{\pi}\right),
+\end{align}
+where $R_{\text{earth}} = 6,378,137.0$\,meters.
+
+\subsection{Dashboard Control Architecture}
+The sidebar interface enables full real-time parameter configuration:
+\begin{itemize}
+    \item \textbf{Arena Scale:} Selectable microcell (100\,m), academic park (250\,m), campus (500\,m), and macrocell corridor (1000\,m).
+    \item \textbf{Carrier Band:} Toggle between 3.5\,GHz (Sub-6) and 28.0\,GHz (mmWave).
+    \item \textbf{Weather Regime:} Selectable clear sky (0\,mm/h), light rain (5\,mm/h), heavy rain (25\,mm/h), and monsoon downpour (80\,mm/h).
+    \item \textbf{Physical Impairment Toggles:} Independent checkboxes for concrete building NLoS, canopy foliage, clock jitter, clutter blips, and sensor failure at frame 30.
+    \item \textbf{Graph Topology:} Toggle between Distributed $k$-NN mesh and Centralized fully connected architectures.
+    \item \textbf{RVCE Landmark Routes:} Selectable target trajectories including the RVCE Campus Loop, Main Gate to ECE Dept Path, Mysore Road Pass, and Custom User-Defined Coordinates.
+    \item \textbf{Three Operating Modes:} Continuous Live Tracking (Mode 1 with smooth 50\,ms animation), Frame-by-Frame Inspector (Mode 2 with step scrubber and LoS/NLoS status), and Full Trajectory Overview (Mode 3).
+\end{itemize}

@@ -1,0 +1,225 @@
+\documentclass[12pt,oneside,a4paper]{book} % This style for A4 format.
+
+\input{./AuxFiles/Packages}
+\title{Graph Neural Network for Cooperative 5G-Radar Sensing}
+
+\PBLProject
+
+
+\subCode{ET372IA}
+\courseName{5G Air Interface \& Network Protocols}
+\Department[ETE]{Electronics and Telecommunication Engineering}
+\academicYear{2025--26}
+
+
+\stuNameA{Pradyumna B}
+\stuUSNA{1RV23ET028}
+
+\stuNameB{Preetham V}
+\stuUSNB{1RV23ET030}
+
+\stuNameC{Sudhanvar B P}
+\stuUSNC{1RV23ET051}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Guide Related commands
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\guideNameA{[Guide Name --- To Be Confirmed]}
+\guideDesignationA{Faculty Guide}
+\guideDeptA[ETE]{Department of Electronics and Telecommunication Engineering}
+\guideOrgA{RV College of Engineering, Bengaluru}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Esteemed Members
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\panelMemberNameA{Dr. Chetana R Murthy}
+\panelMemberDesigA{Associate Professor}
+\panelMemberDeptA[CSE]{Computer Science and Engineering}
+
+\panelMemberNameB{Prof. P N Jayanthi}
+\panelMemberDesigB{Assistant Professor}
+\panelMemberDeptB[ETE]{Electronics and Telecommunication Engineering}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Project Coordinators
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\projectCoOrdNameA{Dr. Chetana G}
+\projectCoOrdDesigA{Assistant Professor}
+\projectCoOrdDeptA[ETE]{Electronics and Telecommunication Engineering}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% College Authorities
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\HOD{Dr. Nagmani K}
+\Principal{Dr. K. N. Subramanya}
+\DeanAcademics{Dr. M. V. Renukadevi}
+\VicePrincipal{Dr. Geetha K S}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% QR Link
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% QR code removed for this PBL report
+
+\newglossary[sym]{symbolList}{sym1}{sym2}{List of Symbols}
+\makeglossaries
+% Acronyms
+\loadglsentries{./AuxFiles/Glossaries}
+\renewcommand{\glspostdescription}{}% To remove dot at the end
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%% Bibliography %%%%%%%%%%%%%%%%%%%%%
+\usepackage[backend=biber,style=ieee]{biblatex}
+\addbibresource{./AuxFiles/ProjectBib.bib}%Add bib file with extention
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\emergencystretch=2em
+\hbadness=10000
+\hfuzz=3pt
+
+
+
+% PBL reports should not use separate chapter title pages.
+\makeatletter
+\newcommand{\PBLChapterPatch}{%
+  \renewcommand\@makechapterhead[1]{%
+    \thispagestyle{mplain}%
+    \vspace*{20pt}%
+    {\parindent \z@ \raggedright \normalfont
+      \ifnum \c@secnumdepth >\m@ne
+        \huge\bfseries \@chapapp\space \thechapter
+        \par\nobreak
+        \vskip 12pt
+      \fi
+      \Huge \bfseries ##1\par\nobreak
+      \vskip 24pt
+    }}%
+  \renewcommand\@makeschapterhead[1]{%
+    \thispagestyle{fplain}%
+    \vspace*{20pt}%
+    {\parindent \z@ \raggedright \normalfont
+      \Huge \bfseries ##1\par\nobreak
+      \vskip 24pt
+    }}%
+}
+\AtBeginDocument{\PBLChapterPatch}
+\makeatother
+
+\newcommand{\ImagePlaceholder}[2]{%
+\begin{figure}[H]
+\centering
+\fbox{%
+\begin{minipage}[c][0.28\textheight][c]{0.82\textwidth}
+\centering
+\vspace{0.5cm}
+\textbf{Image Placeholder}\\[0.4cm]
+#2\\[0.4cm]
+\textit{Replace this box with the final project image.}
+\vspace{0.5cm}
+\end{minipage}}
+\caption{#1}
+\end{figure}
+}
+
+%%%%%%%%%%%%%%%%WaterMark%%%%%%%%%%%%%%%%%%%%%
+%% Use it only after Biblatex
+%% Uncomment the following lines for watermarking and run it more than 2 times for proper alignment
+\newif\ifShowWatermark
+\ShowWatermarkfalse
+\renewcommand{\NoBgThispage}{\global\ShowWatermarkfalse}
+\AddToHook{shipout/background}{%
+\ifShowWatermark
+\begin{tikzpicture}[remember picture, overlay]
+\node[opacity=0.5] at ([yshift=0pt, xshift=0pt]current page.center){\includegraphics[width=0.6\textwidth]{Figures/RVlogoVecW}};
+\end{tikzpicture}%
+\fi}
+\AddToHook{shipout/after}{\global\ShowWatermarktrue}
+
+\begin{document}
+\NoBgThispage% Don't remove this command, even if you want logo on the first page.	
+\maketitle
+%\pagestyle{empty}
+\newpage
+\ifDrf
+% Remove Certificate, Declaration, Acknowledgement and TOC
+\else
+\begin{spacing}{1.5}
+\input{./CoverPages/Certificate}
+
+\newpage
+\input{./CoverPages/Declaration}
+
+\newpage
+\input{./CoverPages/Ack}
+
+\newpage
+\pagenumbering{roman}
+
+\chapter*{Abstract}
+\thispagestyle{fplain}
+\input{./CoverPages/Abstract}
+
+\end{spacing}
+\newpage
+\pagestyle{fplain}
+\begin{spacing}{1.5}
+	\thispagestyle{fplain}
+	\tableofcontents	
+\end{spacing}
+\newpage
+\begin{spacing}{1.5}
+	\cleardoublepage
+	\addcontentsline{toc}{chapter}{\listfigurename}
+	\thispagestyle{fplain}
+	\listoffigures	
+\end{spacing}
+\newpage
+\begin{spacing}{1.5}
+	\cleardoublepage
+	\addcontentsline{toc}{chapter}{\listtablename}
+	\thispagestyle{fplain}
+	\listoftables	
+\end{spacing}
+
+\printglossary[type=\acronymtype, title= Abbreviations, toctitle=Abbreviations]
+
+\printglossary[type=symbolList, title= List of Symbols, toctitle=List of Symbols]
+\fi
+\mainmatter
+\pagestyle{mplain}
+\glsresetall
+\begin{spacing}{1.5}
+%Chapter 1 
+\input{./Chapter1/chapter1-Intro}
+
+%Chapter 2
+\input{./Chapter2/chapter2-Funda}
+
+%Chapter 3
+\input{./Chapter3/chapter3-design}
+
+%Chapter 4
+\input{./Chapter4/chapter4-implement}
+
+%Chapter 5
+\input{./Chapter5/chapter5-result}
+
+%Chapter 6
+\input{./Chapter6/chapter6-conclution}
+
+\appendix
+\input{./Appendix/Apndx}
+
+\backmatter
+\ifDrf
+\else
+\clearpage
+\addcontentsline{toc}{chapter}{Bibliography}
+\printbibliography%
+\fi
+\end{spacing}
+\end{document}
